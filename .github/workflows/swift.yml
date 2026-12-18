@@ -16,20 +16,11 @@ jobs:
 
       - name: Build macOS M1 App
         run: |
-          PROJECT_FILE=$(find . -maxdepth 4 -name "*.xcworkspace" | head -n 1)
-          if [ -n "$PROJECT_FILE" ]; then
-            TARGET_FLAG="-workspace $PROJECT_FILE"
-          else
-            PROJECT_FILE=$(find . -maxdepth 4 -name "*.xcodeproj" | head -n 1)
-            TARGET_FLAG="-project $PROJECT_FILE"
-          fi
+          PROJECT_FILE=$(find . -maxdepth 4 -name "*.xcodeproj" | head -n 1)
+          echo "Building macOS M1 from: $PROJECT_FILE | Scheme: TitanexMac"
 
-          # Автоматически берём первую доступную схему из проекта (например, TitanexMac)
-          MAC_SCHEME=$(xcodebuild -list $TARGET_FLAG | awk '/Schemes:/,0' | sed '1d' | sed '/^$/,$d' | head -n 1 | xargs)
-
-          echo "Building macOS M1 from: $PROJECT_FILE | Scheme: $MAC_SCHEME"
-          xcodebuild $TARGET_FLAG \
-            -scheme "$MAC_SCHEME" \
+          xcodebuild -project "$PROJECT_FILE" \
+            -scheme "TitanexMac" \
             -configuration Release \
             -sdk macosx \
             -arch arm64 \
