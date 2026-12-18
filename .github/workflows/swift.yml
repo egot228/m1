@@ -1,7 +1,7 @@
 name: Build TitanexVPN (macOS M1)
 
 on:
-  workflow_dispatch: # ручной запуск кнопкой на вкладке Actions
+  workflow_dispatch:
   push:
     branches: [ main, master ]
 
@@ -24,11 +24,8 @@ jobs:
             TARGET_FLAG="-project $PROJECT_FILE"
           fi
 
-          if xcodebuild -list $TARGET_FLAG | grep -q "TitanexVPN-macOS"; then
-            MAC_SCHEME="TitanexVPN-macOS"
-          else
-            MAC_SCHEME="TitanexVPN"
-          fi
+          # Автоматически берём первую доступную схему из проекта (например, TitanexMac)
+          MAC_SCHEME=$(xcodebuild -list $TARGET_FLAG | awk '/Schemes:/,0' | sed '1d' | sed '/^$/,$d' | head -n 1 | xargs)
 
           echo "Building macOS M1 from: $PROJECT_FILE | Scheme: $MAC_SCHEME"
           xcodebuild $TARGET_FLAG \
