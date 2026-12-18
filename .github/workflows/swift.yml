@@ -1,0 +1,57 @@
+name: Build TitanexVPN (macOS M1)
+
+on:
+  workflow_dispatch: # ручной запуск кнопкой на вкладке Actions
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build-macos-m1:
+    name: Build macOS App (Apple Silicon M1+)
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build macOS M1 App
+        run: |
+          PROJECT_FILE=$(find . -maxdepth 4 -name "*.xcworkspace" | head -n 1)
+          if [ -n "$PROJECT_FILE" ]; then
+            TARGET_FLAG="-workspace $PROJECT_FILE"
+          else
+            PROJECT_FILE=$(find . -maxdepth 4 -name "*.xcodeproj" | head -n 1)
+            TARGET_FLAG="-project $PROJECT_FILE"
+          fi
+
+          if xcodebuild -list $TARGET_FLAG | grep -q "TitanexVPN-macOS"; then
+            MAC_SCHEME="TitanexVPN-macOS"
+          else
+            MAC_SCHEME="TitanexVPN"
+          fi
+
+          echo "Building macOS M1 from: $PROJECT_FILE | Scheme: $MAC_SCHEME"
+          xcodebuild $TARGET_FLAG \
+            -scheme "$MAC_SCHEME" \
+            -configuration Release \
+            -sdk macosx \
+            -arch arm64 \
+            ONLY_ACTIVE_ARCH=NO \
+            -derivedDataPath build_mac \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Package macOS M1 ZIP
+        run: |
+          APP_PATH=$(find build_mac/Build/Products/Release -maxdepth 1 -name "*.app" | head -n 1)
+          APP_DIR=$(dirname "$APP_PATH")
+          APP_NAME=$(basename "$APP_PATH")
+          cd "$APP_DIR"
+          zip -r "$GITHUB_WORKSPACE/TitanexVPN-macOS-arm64.zip" "$APP_NAME"
+
+      - name: Upload macOS M1 Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TitanexVPN-macOS-M1
+          path: TitanexVPN-macOS-arm64.zip
